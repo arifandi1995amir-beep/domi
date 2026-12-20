@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">Domino Gaple</string>
+    <string name="home_subtitle">4 Pemain • Lawan Komputer • Poin Otomatis</string>
+    <string name="cd_back">Kembali</string>
+    <string name="cd_scoreboard">Papan Skor</string>
+    <string name="cd_sound_on">Suara Aktif</string>
+    <string name="cd_sound_off">Suara Mati</string>
+    <string name="cd_rules">Aturan Permainan</string>
+    <string name="cd_sort_hand">Urutkan Kartu</string>
+    <string name="cd_avatar_siti">Avatar Siti</string>
+    <string name="cd_avatar_raka">Avatar Raka</string>
+    <string name="cd_avatar_budi">Avatar Budi</string>
+    <string name="cd_hero_table">Meja permainan domino gaple kayu dan beludru zamrud</string>
+</resources>

@@ -1,0 +1,6 @@
+{
+  "name": "Domino Gaple",
+  "description": "Permainan domino Gaple 4 orang melawan komputer yang menantang dengan sistem perhitungan poin otomatis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

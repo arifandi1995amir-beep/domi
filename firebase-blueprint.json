@@ -1,0 +1,203 @@
+{
+  "entities": {
+    "OnlineRoom": {
+      "title": "Online Domino Gaple Room",
+      "description": "Shared 4-seat online room for Domino Gaple (Solo 1v3 or Team 2v2). Supports 1-4 human players authenticated via Google Sign-In; empty seats are automatically filled with AI bots by the host on round start.",
+      "type": "object",
+      "properties": {
+        "roomCode": {
+          "type": "string",
+          "description": "6-character uppercase alphanumeric code matching the document ID"
+        },
+        "hostUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the room creator (immutable)"
+        },
+        "gameFormat": {
+          "type": "string",
+          "enum": ["SOLO", "TEAM_2V2"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["WAITING", "PLAYING", "ROUND_OVER"]
+        },
+        "memberUids": {
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 1,
+          "maxItems": 4
+        },
+        "seatUids": {
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "seatNames": {
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "seatIsBot": {
+          "type": "array",
+          "items": { "type": "boolean" },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "seatScores": {
+          "type": "array",
+          "items": { "type": "integer" },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "seatRoundWins": {
+          "type": "array",
+          "items": { "type": "integer" },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "teamScores": {
+          "type": "array",
+          "items": { "type": "integer" },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "roundNumber": { "type": "integer" },
+        "currentTurnSeat": { "type": "integer" },
+        "anchorIndex": { "type": "integer" },
+        "lastPlacedOrder": { "type": "integer" },
+        "mustPlayDoubleSix": { "type": "boolean" },
+        "consecutivePasses": { "type": "integer" },
+        "previousRoundWinnerSeat": { "type": "integer" },
+        "boardChain": {
+          "type": "array",
+          "items": { "type": "string" },
+          "maxItems": 28
+        },
+        "hand0": { "type": "array", "items": { "type": "string" }, "maxItems": 7 },
+        "hand1": { "type": "array", "items": { "type": "string" }, "maxItems": 7 },
+        "hand2": { "type": "array", "items": { "type": "string" }, "maxItems": 7 },
+        "hand3": { "type": "array", "items": { "type": "string" }, "maxItems": 7 },
+        "lastActionText": { "type": "string" },
+        "lastActionSeat": { "type": "integer" },
+        "lastActionType": {
+          "type": "string",
+          "enum": ["NONE", "ROUND_START", "PLAY", "PASS", "WIN"]
+        },
+        "lastTileKey": { "type": "string" },
+        "roundOutcomeLabel": { "type": "string" },
+        "roundOutcomeType": { "type": "string" },
+        "roundWinnerSeat": { "type": "integer" },
+        "roundBlockerSeat": { "type": "integer" },
+        "roundDeltas": {
+          "type": "array",
+          "items": { "type": "integer" },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "roundTeamDeltas": {
+          "type": "array",
+          "items": { "type": "integer" },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "roundBadges": {
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "roundHistory": {
+          "type": "array",
+          "items": { "type": "string" },
+          "maxItems": 50
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "roomCode",
+        "hostUid",
+        "gameFormat",
+        "status",
+        "memberUids",
+        "seatUids",
+        "seatNames",
+        "seatIsBot",
+        "seatScores",
+        "seatRoundWins",
+        "teamScores",
+        "roundNumber",
+        "currentTurnSeat",
+        "anchorIndex",
+        "lastPlacedOrder",
+        "mustPlayDoubleSix",
+        "consecutivePasses",
+        "previousRoundWinnerSeat",
+        "boardChain",
+        "hand0",
+        "hand1",
+        "hand2",
+        "hand3",
+        "lastActionText",
+        "lastActionSeat",
+        "lastActionType",
+        "lastTileKey",
+        "roundOutcomeLabel",
+        "roundOutcomeType",
+        "roundWinnerSeat",
+        "roundBlockerSeat",
+        "roundDeltas",
+        "roundTeamDeltas",
+        "roundBadges",
+        "roundHistory",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OnlineLeaderboardEntry": {
+      "title": "Online Leaderboard Entry",
+      "description": "Per-player online win/loss ranking record supporting daily, monthly, yearly wins and total losses. Contains no PII (only display name and aggregate counters).",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string" },
+        "dayKey": { "type": "string" },
+        "monthKey": { "type": "string" },
+        "yearKey": { "type": "string" },
+        "dailyWins": { "type": "integer" },
+        "monthlyWins": { "type": "integer" },
+        "yearlyWins": { "type": "integer" },
+        "totalWins": { "type": "integer" },
+        "totalLosses": { "type": "integer" },
+        "totalDraws": { "type": "integer" },
+        "lastRecordedRoomRound": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "displayName",
+        "dayKey",
+        "monthKey",
+        "yearKey",
+        "dailyWins",
+        "monthlyWins",
+        "yearlyWins",
+        "totalWins",
+        "totalLosses",
+        "totalDraws",
+        "lastRecordedRoomRound",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/onlineRooms/{roomCode}": {
+      "schema": { "$ref": "#/entities/OnlineRoom" },
+      "description": "4-seat online Domino Gaple game room keyed by 6-character uppercase roomCode. Contains no PII (only Firebase UID and display name)."
+    },
+    "/onlineLeaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/OnlineLeaderboardEntry" },
+      "description": "Online win/loss leaderboard record owned by userId. Readable by signed-in users, writable only by the owning user with +1 per-round delta validation."
+    }
+  }
+}

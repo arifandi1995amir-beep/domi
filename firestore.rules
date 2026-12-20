@@ -1,0 +1,233 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function validRoomCode(code) {
+      return code is string && code.matches('^[A-Z0-9]{6}$');
+    }
+
+    function isValidRoomShape(d, roomCode) {
+      return d.keys().size() == 37
+        && d.roomCode == roomCode
+        && d.hostUid is string && d.hostUid.size() > 0 && d.hostUid.size() <= 128
+        && d.gameFormat in ['SOLO', 'TEAM_2V2']
+        && d.status in ['WAITING', 'PLAYING', 'ROUND_OVER']
+        && d.memberUids is list && d.memberUids.size() >= 1 && d.memberUids.size() <= 4
+        && d.hostUid in d.memberUids
+        && d.seatUids.size() == 4
+        && d.seatNames.size() == 4
+        && d.seatIsBot.size() == 4
+        && d.seatScores.size() == 4
+        && d.seatRoundWins.size() == 4
+        && d.teamScores.size() == 2
+        && d.roundNumber is int && d.roundNumber >= 0 && d.roundNumber <= 10000
+        && d.currentTurnSeat is int && d.currentTurnSeat >= 0 && d.currentTurnSeat <= 3
+        && d.anchorIndex is int && d.anchorIndex >= 0 && d.anchorIndex <= 27
+        && d.lastPlacedOrder is int && d.lastPlacedOrder >= 0 && d.lastPlacedOrder <= 28
+        && d.mustPlayDoubleSix is bool
+        && d.consecutivePasses is int && d.consecutivePasses >= 0 && d.consecutivePasses <= 4
+        && d.previousRoundWinnerSeat is int && d.previousRoundWinnerSeat >= -1 && d.previousRoundWinnerSeat <= 3
+        && d.boardChain.size() <= 28
+        && d.hand0.size() <= 7
+        && d.hand1.size() <= 7
+        && d.hand2.size() <= 7
+        && d.hand3.size() <= 7
+        && d.lastActionText is string && d.lastActionText.size() <= 100
+        && d.lastActionSeat is int && d.lastActionSeat >= -1 && d.lastActionSeat <= 3
+        && d.lastActionType in ['NONE', 'ROUND_START', 'PLAY', 'PASS', 'WIN']
+        && d.lastTileKey is string && d.lastTileKey.size() <= 8
+        && d.roundOutcomeLabel is string && d.roundOutcomeLabel.size() <= 140
+        && d.roundOutcomeType is string && d.roundOutcomeType.size() <= 32
+        && d.roundWinnerSeat is int && d.roundWinnerSeat >= -1 && d.roundWinnerSeat <= 3
+        && d.roundBlockerSeat is int && d.roundBlockerSeat >= -1 && d.roundBlockerSeat <= 3
+        && d.roundDeltas.size() == 4
+        && d.roundTeamDeltas.size() == 2
+        && d.roundBadges.size() == 4
+        && d.roundHistory.size() <= 50
+        && d.createdAt is timestamp && d.createdAt <= request.time
+        && d.updatedAt is timestamp && d.updatedAt <= request.time;
+    }
+
+    function canJoinRoom(old, next, uid) {
+      return old.status == 'WAITING'
+        && next.status == 'WAITING'
+        && !(uid in old.memberUids)
+        && old.memberUids.size() < 4
+        && next.memberUids.size() == old.memberUids.size() + 1
+        && next.memberUids.hasAll(old.memberUids)
+        && uid in next.memberUids
+        && next.roundNumber == old.roundNumber
+        && next.seatScores == old.seatScores
+        && next.seatRoundWins == old.seatRoundWins
+        && next.teamScores == old.teamScores
+        && next.boardChain == old.boardChain;
+    }
+
+    function canLeaveRoom(old, next, uid) {
+      return uid in old.memberUids
+        && uid != old.hostUid
+        && !(uid in next.memberUids)
+        && next.memberUids.size() == old.memberUids.size() - 1
+        && old.memberUids.hasAll(next.memberUids)
+        && next.roundNumber == old.roundNumber
+        && next.seatScores == old.seatScores
+        && next.seatRoundWins == old.seatRoundWins
+        && next.teamScores == old.teamScores
+        && next.boardChain == old.boardChain;
+    }
+
+    function canHostStartRound(old, next, uid) {
+      return uid == old.hostUid
+        && (old.status == 'WAITING' || old.status == 'ROUND_OVER')
+        && next.status == 'PLAYING'
+        && next.memberUids == old.memberUids
+        && next.roundNumber == old.roundNumber + 1
+        && next.seatScores == old.seatScores
+        && next.seatRoundWins == old.seatRoundWins
+        && next.teamScores == old.teamScores;
+    }
+
+    function canPlayOrPass(old, next, uid) {
+      return uid in old.memberUids
+        && old.status == 'PLAYING'
+        && (next.status == 'PLAYING' || next.status == 'ROUND_OVER')
+        && (old.seatUids[old.currentTurnSeat] == uid || (old.seatIsBot[old.currentTurnSeat] == true && uid == old.hostUid))
+        && next.memberUids == old.memberUids
+        && next.seatUids == old.seatUids
+        && next.seatNames == old.seatNames
+        && next.seatIsBot == old.seatIsBot
+        && next.roundNumber == old.roundNumber;
+    }
+
+    function isValidLeaderboardEntry(d) {
+      return d.keys().size() == 12
+        && d.keys().hasOnly([
+          'displayName', 'dayKey', 'monthKey', 'yearKey',
+          'dailyWins', 'monthlyWins', 'yearlyWins',
+          'totalWins', 'totalLosses', 'totalDraws',
+          'lastRecordedRoomRound', 'updatedAt'
+        ])
+        && d.displayName is string && d.displayName.size() >= 1 && d.displayName.size() <= 24
+        && d.dayKey is string && d.dayKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && d.monthKey is string && d.monthKey.matches('^[0-9]{4}-[0-9]{2}$')
+        && d.yearKey is string && d.yearKey.matches('^[0-9]{4}$')
+        && d.dailyWins is int && d.dailyWins >= 0
+        && d.monthlyWins is int && d.monthlyWins >= 0
+        && d.yearlyWins is int && d.yearlyWins >= 0
+        && d.totalWins is int && d.totalWins >= 0
+        && d.totalLosses is int && d.totalLosses >= 0
+        && d.totalDraws is int && d.totalDraws >= 0
+        && d.lastRecordedRoomRound is string && d.lastRecordedRoomRound.size() >= 1 && d.lastRecordedRoomRound.size() <= 32
+        && d.updatedAt is timestamp && d.updatedAt <= request.time;
+    }
+
+    match /onlineRooms/{roomCode} {
+      allow get: if isSignedIn()
+        && validRoomCode(roomCode)
+        && (
+          request.auth.uid in resource.data.memberUids
+          || resource.data.status == 'WAITING'
+        );
+
+      allow list: if isSignedIn()
+        && request.auth.uid in resource.data.memberUids;
+
+      allow create: if isSignedIn()
+        && validRoomCode(roomCode)
+        && request.resource.data.hostUid == request.auth.uid
+        && request.resource.data.status == 'WAITING'
+        && request.resource.data.memberUids == [request.auth.uid]
+        && request.resource.data.seatUids[0] == request.auth.uid
+        && request.resource.data.roundNumber == 0
+        && request.resource.data.keys().hasOnly([
+          'roomCode', 'hostUid', 'gameFormat', 'status',
+          'memberUids', 'seatUids', 'seatNames', 'seatIsBot',
+          'seatScores', 'seatRoundWins', 'teamScores',
+          'roundNumber', 'currentTurnSeat', 'anchorIndex', 'lastPlacedOrder',
+          'mustPlayDoubleSix', 'consecutivePasses', 'previousRoundWinnerSeat',
+          'boardChain', 'hand0', 'hand1', 'hand2', 'hand3',
+          'lastActionText', 'lastActionSeat', 'lastActionType', 'lastTileKey',
+          'roundOutcomeLabel', 'roundOutcomeType', 'roundWinnerSeat', 'roundBlockerSeat',
+          'roundDeltas', 'roundTeamDeltas', 'roundBadges', 'roundHistory',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidRoomShape(request.resource.data, roomCode);
+
+      allow update: if isSignedIn()
+        && validRoomCode(roomCode)
+        && request.resource.data.roomCode == resource.data.roomCode
+        && request.resource.data.hostUid == resource.data.hostUid
+        && request.resource.data.gameFormat == resource.data.gameFormat
+        && request.resource.data.createdAt == resource.data.createdAt
+        && (
+          canJoinRoom(resource.data, request.resource.data, request.auth.uid)
+          || canLeaveRoom(resource.data, request.resource.data, request.auth.uid)
+          || canHostStartRound(resource.data, request.resource.data, request.auth.uid)
+          || canPlayOrPass(resource.data, request.resource.data, request.auth.uid)
+        )
+        && request.resource.data.keys().hasOnly([
+          'roomCode', 'hostUid', 'gameFormat', 'status',
+          'memberUids', 'seatUids', 'seatNames', 'seatIsBot',
+          'seatScores', 'seatRoundWins', 'teamScores',
+          'roundNumber', 'currentTurnSeat', 'anchorIndex', 'lastPlacedOrder',
+          'mustPlayDoubleSix', 'consecutivePasses', 'previousRoundWinnerSeat',
+          'boardChain', 'hand0', 'hand1', 'hand2', 'hand3',
+          'lastActionText', 'lastActionSeat', 'lastActionType', 'lastTileKey',
+          'roundOutcomeLabel', 'roundOutcomeType', 'roundWinnerSeat', 'roundBlockerSeat',
+          'roundDeltas', 'roundTeamDeltas', 'roundBadges', 'roundHistory',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidRoomShape(request.resource.data, roomCode);
+
+      allow delete: if isSignedIn()
+        && validRoomCode(roomCode)
+        && request.auth.uid == resource.data.hostUid;
+    }
+
+    match /onlineLeaderboard/{userId} {
+      allow get, list: if isSignedIn();
+
+      allow create: if isSignedIn()
+        && request.auth.uid == userId
+        && isValidLeaderboardEntry(request.resource.data)
+        && request.resource.data.dailyWins <= 1
+        && request.resource.data.monthlyWins <= 1
+        && request.resource.data.yearlyWins <= 1
+        && request.resource.data.totalWins <= 1
+        && request.resource.data.totalLosses <= 1
+        && request.resource.data.totalDraws <= 1
+        && (
+          request.resource.data.totalWins
+          + request.resource.data.totalLosses
+          + request.resource.data.totalDraws
+        ) == 1;
+
+      allow update: if isSignedIn()
+        && request.auth.uid == userId
+        && isValidLeaderboardEntry(request.resource.data)
+        && request.resource.data.lastRecordedRoomRound != resource.data.lastRecordedRoomRound
+        && request.resource.data.totalWins >= resource.data.totalWins
+        && request.resource.data.totalWins <= resource.data.totalWins + 1
+        && request.resource.data.totalLosses >= resource.data.totalLosses
+        && request.resource.data.totalLosses <= resource.data.totalLosses + 1
+        && request.resource.data.totalDraws >= resource.data.totalDraws
+        && request.resource.data.totalDraws <= resource.data.totalDraws + 1
+        && (
+          (request.resource.data.totalWins - resource.data.totalWins)
+          + (request.resource.data.totalLosses - resource.data.totalLosses)
+          + (request.resource.data.totalDraws - resource.data.totalDraws)
+        ) == 1;
+
+      allow delete: if isSignedIn()
+        && request.auth.uid == userId;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
